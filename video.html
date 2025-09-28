@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>PwC Express – Édition Promus</title>
+  <style>
+    :root{
+      /* Palette Marrakech + Matrix */
+      --terracotta:#C4492D; /* mur ocre */
+      --saffron:#E67E22;   /* soleil/épices */
+      --mint:#2E7D68;      /* zellige vert */
+      --eggplant:#5E385E;  /* tapis prune */
+      --sand:#F2E6D8;      /* grège sable */
+      --ink:#0B0F0E;       /* noir/vert très sombre */
+    }
+    html,body{height:100%;}
+    body{
+      margin:0; background:radial-gradient(1200px 800px at 50% 20%, rgba(196,73,45,.15), transparent 60%), #0B0F0E;
+      color:var(--sand); font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; overscroll-behavior:none;
+    }
+    h1{position:fixed; inset:auto 0 auto 0; top:0; padding:16px 20px; margin:0; text-align:center; font-size: clamp(20px, 5vw, 32px); font-weight:900; letter-spacing:.2px;
+       text-shadow:0 4px 18px rgba(0,0,0,.55);
+       background:linear-gradient(to bottom, rgba(11,15,14,.85), rgba(11,15,14,.0));
+       z-index:30
+    }
+
+    /* Stage */
+    .stage{position:relative; width:100%; height:100vh; display:grid; place-items:center; overflow:hidden;}
+    #matrix{position:absolute; inset:0; z-index:0;}
+
+    /* Avatar (style assassin hood, générique) */
+    .avatar-wrap{ position:relative; z-index:10; width:min(78vw,420px); aspect-ratio:3/4; display:grid; place-items:center; }
+    .avatar{ width:100%; height:100%; filter: drop-shadow(0 30px 60px rgba(0,0,0,.55)); }
+    .avatar svg{ width:100%; height:100%; display:block; }
+
+    /* Effets quand ça parle */
+    .pulse{ position:absolute; inset:auto; top:50%; left:50%; transform:translate(-50%,-50%); width:180px; height:180px; border-radius:50%; background: radial-gradient(circle, rgba(46,125,104,.3), transparent 60%); z-index:5; opacity:0; transition:opacity .25s ease; filter: blur(18px); }
+    .speaking .pulse{ opacity:1; animation: breathe 1.4s ease-in-out infinite; }
+    @keyframes breathe{ 0%,100%{ transform:translate(-50%,-50%) scale(1);} 50%{ transform:translate(-50%,-50%) scale(1.06);} }
+
+    /* Boutons de langue */
+    .controls{ position:fixed; bottom:14px; left:0; right:0; display:flex; gap:12px; justify-content:center; z-index:40; }
+    .controls button{ -webkit-tap-highlight-color: transparent; border:none; padding:12px 16px; font-weight:800; letter-spacing:.4px; border-radius:999px; cursor:pointer; font-size:16px; box-shadow:0 8px 28px rgba(0,0,0,.3);
+      background:linear-gradient(180deg, var(--mint), #0f3f35); color:#e9fff7; outline: none; }
+    .controls button.secondary{ background:linear-gradient(180deg, var(--terracotta), #742212); color:#fff1eb; }
+    .controls button:active{ transform:translateY(1px); }
+
+    /* Petite note (accessibilité/UX), discrète */
+    .hint{ position:fixed; bottom:64px; left:50%; transform:translateX(-50%); font-size:12px; opacity:.65; z-index:35; text-align:center; }
+
+    /* Safe areas iPhone (Dynamic Island/home bar) */
+    @supports(padding: max(0px)){
+      h1{ padding-top: max(16px, env(safe-area-inset-top)); }
+      .controls{ padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    }
+  </style>
+</head>
+<body>
+  <h1>PwC Express – Édition Promus</h1>
+  <main class="stage">
+    <canvas id="matrix" aria-hidden="true"></canvas>
+
+    <div class="avatar-wrap" id="avatarWrap">
+      <div class="pulse" aria-hidden="true"></div>
+      <!-- Avatar SVG, style capuche / silhouette, sans marque -->
+      <div class="avatar" id="avatar">
+        <svg viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Narrateur à capuche">
+          <!-- halo arrière -->
+          <defs>
+            <radialGradient id="halo" cx="50%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#2E7D68" stop-opacity="0.35"/>
+              <stop offset="60%" stop-color="#C4492D" stop-opacity="0.25"/>
+              <stop offset="100%" stop-color="#0B0F0E" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="hoodG" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0f2b27"/>
+              <stop offset="100%" stop-color="#133a33"/>
+            </linearGradient>
+            <linearGradient id="clothG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1b1f1e"/>
+              <stop offset="100%" stop-color="#0f1312"/>
+            </linearGradient>
+          </defs>
+          <circle cx="150" cy="120" r="120" fill="url(#halo)"/>
+          <!-- capuche -->
+          <path d="M150 40 C60 60, 30 160, 60 260 L240 260 C270 160, 240 60, 150 40 Z" fill="url(#hoodG)"/>
+          <!-- visage masqué -->
+          <path d="M110 150 C110 120, 190 120, 190 150 C190 190, 170 210, 150 210 C130 210, 110 190, 110 150 Z" fill="#0b0f0e" stroke="#1f2a28" stroke-width="2"/>
+          <!-- plastron -->
+          <path d="M60 260 C90 230, 210 230, 240 260 L260 380 L40 380 Z" fill="url(#clothG)"/>
+          <!-- léger reflet -->
+          <path d="M70 250 C100 230, 200 230, 230 250" fill="none" stroke="#2E7D68" stroke-opacity=".15" stroke-width="6"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="hint" id="hint">Touchez une langue pour lancer la voix</div>
+
+    <div class="controls" aria-label="Choix de langue">
+      <button id="btn-fr" class="primary" data-lang="fr-CA" aria-label="Français canadien">FR‑CA</button>
+      <button id="btn-en" class="secondary" data-lang="en" aria-label="English">EN</button>
+    </div>
+  </main>
+
+  <script>
+    /* ============================
+       1) Effet Matrix (palette Marrakech)
+       ============================ */
+    (function matrixEffect(){
+      const c = document.getElementById('matrix');
+      const ctx = c.getContext('2d');
+      let W, H, fontSize, columns, drops, chars;
+      const palette = ['#6CCCB5', '#2E7D68', '#E67E22', '#C4492D', '#CF9A5B'];
+      const glyphs = '٠١٢٣٤٥٦٧٨٩ABCDEFGHIJKLMNOPQRSTUVWXYZ@#$%&*+-/≋≣⟡◇◆'; // clin d’œil visuel
+
+      const resize = () => {
+        W = c.width = window.innerWidth; H = c.height = window.innerHeight;
+        fontSize = Math.max(14, Math.floor(W / 28));
+        columns = Math.floor(W / fontSize);
+        drops = Array(columns).fill(1 + Math.random()*20);
+        chars = glyphs.split('');
+      };
+      resize();
+      window.addEventListener('resize', resize, {passive:true});
+
+      let tick = 0;
+      function draw(){
+        // voile semi-transparent pour traînée
+        ctx.fillStyle = 'rgba(11,15,14,0.08)';
+        ctx.fillRect(0,0,W,H);
+        ctx.font = fontSize + 'px monospace';
+        for(let i=0;i<columns;i++){
+          const ch = chars[Math.floor(Math.random()*chars.length)];
+          ctx.fillStyle = palette[(i + tick) % palette.length];
+          ctx.fillText(ch, i*fontSize, drops[i]*fontSize);
+          if(drops[i]*fontSize > H && Math.random() > 0.975){ drops[i] = 0; }
+          drops[i]++;
+        }
+        tick++;
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    /* ============================
+       2) Texte (non affiché) FR‑CA & EN
+       ============================ */
+    const txtFR = `Félicitations. Si vous êtes ici, c’est que vous êtes promus et que vous faites partie des sélectionnés chanceux et chanceuses pour vivre un PwC Express pas comme les autres, au cœur de Marrakech. Aujourd’hui, vous allez compter sur votre regard, votre écoute, votre instinct, et votre cohésion… d’une façon à laquelle vous ne vous attendez pas. Le rendez-vous est au niveau de la Koutoubia. Tout sera expliqué sur place : le déroulé, les rôles, le périmètre, les consignes. Pas besoin d’en savoir plus pour l’instant — gardez l’esprit ouvert, certaines surprises ne se dévoilent qu’au dernier moment. Pendant l’expérience, restez fidèles à nos valeurs : Intégrité, Make a Difference, Care, Work Together, Reimagine the Possible. Votre manière d’être comptera autant que ce que vous ferez. Quelques repères simples pour bien vivre l’aventure : restez ensemble. Marchez, ne courez pas. Respectez les habitants, les commerçants et les lieux. Écoutez les Game Masters et suivez leurs indications. Si quelque chose vous semble risqué, on s’abstient et on prévient. Fair-play intégral, aucune triche. On préserve le patrimoine : on ne déplace rien, on ne force rien. Et surtout : gardez le sourire. À l’arrivée, vous récupérerez votre kit, vous écouterez le brief, puis vous attendrez le signal de départ. Prêts à voir la médina autrement ? Bienvenue dans PwC Express – Édition Promus.`;
+
+    const txtEN = `Congratulations. If you’re here, it means you’ve been promoted and you’re among the lucky ones selected to experience a PwC Express like no other, in the heart of Marrakech. Today, you’ll rely on your eyes, your ears, your instinct, and your team cohesion—in ways you don’t expect. The meeting point is by the Koutoubia. Everything will be explained on site: the flow, the roles, the scope, the guidelines. There’s no need to know more for now—keep an open mind; some surprises only reveal themselves at the last moment. During the experience, stay true to our values: Integrity, Make a Difference, Care, Work Together, Reimagine the Possible. The way you are will matter as much as what you do. A few simple pointers to enjoy the adventure: stay together. Walk, don’t run. Respect residents, shopkeepers, and places. Listen to the Game Masters and follow their directions. If something seems risky, refrain and inform. Absolute fair play—no cheating. Preserve heritage: don’t move or force anything. And above all: keep smiling. At the starting point, you’ll pick up your kit, listen to the briefing, then wait for the start signal. Ready to see the medina differently? Welcome to PwC Express – Promoted Edition.`;
+
+    /* ============================
+       3) TTS multi‑plateforme (Web Speech)
+          — sélection robuste de la voix FR‑CA / EN
+          — déclenchée par appui sur bouton (requis iOS/Android)
+       ============================ */
+    const avatarWrap = document.getElementById('avatarWrap');
+    const hint = document.getElementById('hint');
+    const btnFR = document.getElementById('btn-fr');
+    const btnEN = document.getElementById('btn-en');
+
+    let voices = [];
+    let voicesReady = false;
+
+    function loadVoices(){
+      voices = speechSynthesis.getVoices();
+      if(voices && voices.length){ voicesReady = true; }
+    }
+    loadVoices();
+    speechSynthesis.onvoiceschanged = () => { loadVoices(); };
+
+    function pickVoice(langPref){
+      if(!voicesReady) loadVoices();
+      const lang = (langPref || '').toLowerCase();
+      const byLang = voices.filter(v => (v.lang || '').toLowerCase().startsWith(lang));
+      if(byLang.length){
+        // heuristique: privilégier noms masculins habituels si dispo
+        const maleNames = ['daniel','thomas','nicolas','antoine','xavier','yves','fred','paul','matthew','alex','siri voice 1'];
+        const exact = byLang.find(v => maleNames.some(n => (v.name||'').toLowerCase().includes(n)));
+        return exact || byLang[0];
+      }
+      // fallback même langue sans région (ex: 'fr' si 'fr-CA' introuvable)
+      const short = lang.split('-')[0];
+      const byShort = voices.filter(v => (v.lang||'').toLowerCase().startsWith(short));
+      if(byShort.length) return byShort[0];
+      // ultime recours: première voix système
+      return voices[0];
+    }
+
+    function speak(text, langPref){
+      if(!('speechSynthesis' in window)){
+        alert('Synthèse vocale non supportée sur ce navigateur.');
+        return;
+      }
+      // stop en cours
+      speechSynthesis.cancel();
+
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = langPref || 'fr-CA';
+      u.voice = pickVoice(u.lang);
+      u.rate = 0.9;   // plus lent
+      u.pitch = 0.8;  // plus grave
+      u.volume = 1.0;
+
+      u.onstart = () => { avatarWrap.classList.add('speaking'); hint.style.opacity = .0; };
+      u.onend = () => { avatarWrap.classList.remove('speaking'); };
+      u.onerror = (e) => { console.warn('TTS error', e); avatarWrap.classList.remove('speaking'); };
+
+      // iOS: parfois besoin de (re)charger les voix après une interaction
+      if(!voicesReady){ loadVoices(); setTimeout(()=> speechSynthesis.speak(u), 150); }
+      else { speechSynthesis.speak(u); }
+    }
+
+    // Déclencheurs
+    btnFR.addEventListener('click', () => speak(txtFR, 'fr-CA'), {passive:true});
+    btnEN.addEventListener('click', () => speak(txtEN, 'en'), {passive:true});
+
+    // Bonus UX: un premier toucher n’importe où peut initialiser les voix sur iOS
+    window.addEventListener('touchend', () => { if(!voicesReady){ loadVoices(); }}, {passive:true, once:true});
+  </script>
+</body>
+</html>
